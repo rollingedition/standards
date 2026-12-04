@@ -17,8 +17,8 @@ timeout_seconds = 180
 [models]
 base_url = "https://huggingface.co"
 # The Lab's images carry the weights, so they ship like everything else in a book: only licences as open as
-# CC BY 4.0, never custom terms, non-commercial or share-alike.
-licences = ["apache-2.0", "mit", "bsd-2-clause", "bsd-3-clause", "cc0-1.0", "cc-by-4.0"]
+# CC BY 4.0, never custom terms, non-commercial or share-alike. CDLA-Permissive-2.0 since Dec 4, 2026.
+licences = ["apache-2.0", "mit", "bsd-2-clause", "bsd-3-clause", "cc0-1.0", "cc-by-4.0", "cdla-permissive-2.0"]
 max_total_mb = 4096
 # The files `--pin` takes when none are named: the top-level files a transformers model loads.
 default_files = ["*.json", "*.safetensors", "*.txt", "*.model", "*.jinja", "*.tiktoken"]

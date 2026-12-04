@@ -3,14 +3,15 @@
     [[model]]
     repo = "owner/name"            # a public Hugging Face model
     revision = "<40 hex>"          # a full commit, never a branch
-    licence = "apache-2.0"         # one of [models] licences in data/examples.toml
+    licence = "apache-2.0"         # one of [models] licences in data/examples.toml, or several joined by " AND "
     [model.files]
     "model.safetensors" = { sha256 = "<64 hex>", size = 269060552 }
 
 Every runtime fetches the files once, when it's built, and checks each one's SHA-256 (fetch_models.py). Examples then
 run offline with HF_HOME at that cache and HF_HUB_OFFLINE=1, and load each model with the libraries' ordinary call and
 its pinned revision, so a reader can copy the code unchanged. `re-check models --pin owner/name` writes the entries:
-the commit, the licence and every hash come from Hugging Face, never typed.
+the commit, the licence and every hash come from Hugging Face, never typed. A card that lists several licences and
+doesn't say which covers which file is read as all of them applying: each must be allowed, and all are recorded.
 """
 from __future__ import annotations
 
@@ -62,6 +63,17 @@ class Model:
                 "files": {f.name: {"sha256": f.sha256, "size": f.size} for f in self.files}}
 
 
+def licence_ok(licence: str, cfg: dict) -> bool:
+    """Whether a book may ship files under `licence`: one id, or several joined by AND, each in [models] licences."""
+    allowed = {x.lower() for x in cfg["licences"]}
+    parts = re.split(r"\s+and\s+", licence.strip(), flags=re.IGNORECASE) if licence.strip() else []
+    return bool(parts) and all(p.lower() in allowed for p in parts)
+
+
+def _joined(licences: list[str]) -> str:
+    return " AND ".join(sorted(dict.fromkeys(x.lower() for x in licences)))
+
+
 def _file_name(name: str) -> bool:
     parts = name.split("/")
     return bool(name) and "\\" not in name and not name.startswith("/") and all(p not in ("", ".", "..") for p in parts)
@@ -95,7 +107,7 @@ def parse(text: str, cfg: dict | None = None) -> list[Model]:
         seen.add(repo)
         if not isinstance(revision, str) or not COMMIT.match(revision):
             raise ModelsError(f"{at}: revision must be a full 40-character commit, never a branch or tag, not {revision!r}")
-        if not isinstance(licence, str) or licence.lower() not in allowed:
+        if not isinstance(licence, str) or not licence_ok(licence, cfg):
             raise ModelsError(f"{at}: licence {licence!r} isn't one a book can ship; allowed: {', '.join(allowed)}")
         if not isinstance(files, dict) or not files:
             raise ModelsError(f"{at}: [model.files] must name at least one file")
@@ -110,7 +122,8 @@ def parse(text: str, cfg: dict | None = None) -> list[Model]:
             if not isinstance(f["size"], int) or isinstance(f["size"], bool) or f["size"] < 0:
                 raise ModelsError(f"{at}: {name}'s size must be a whole number of bytes")
             pinned.append(File(name, f["sha256"], f["size"]))
-        models.append(Model(repo, revision, licence.lower(), tuple(pinned)))
+        models.append(Model(repo, revision, _joined(re.split(r"\s+and\s+", licence.strip(), flags=re.IGNORECASE)),
+                            tuple(pinned)))
     if not models:
         raise ModelsError(f"{where} lists no model: remove the file, or pin one with `re-check models --pin`")
     cap = cfg["max_total_mb"] * 1024 * 1024
@@ -171,13 +184,15 @@ def _get(url: str) -> bytes:
 
 
 def _licence(info: dict) -> str:
+    """The card's licence, or its several licences joined by AND: a card that lists two without saying which covers
+    which file is read as both applying."""
     card = (info.get("cardData") or {}).get("license")
-    if isinstance(card, list):
-        card = card[0] if len(card) == 1 else None
     if isinstance(card, str):
-        return card.lower()
+        card = [card]
+    if isinstance(card, list) and card and all(isinstance(x, str) and x for x in card):
+        return _joined(card)
     tags = [t.split(":", 1)[1] for t in info.get("tags", []) if t.startswith("license:")]
-    return tags[0].lower() if len(tags) == 1 else ""
+    return _joined(tags) if tags else ""
 
 
 def pin(repo: str, revision: str = "main", files: list[str] | None = None, include: list[str] | None = None,
@@ -196,7 +211,7 @@ def pin(repo: str, revision: str = "main", files: list[str] | None = None, inclu
     commit, licence = info.get("sha", ""), _licence(info)
     if not COMMIT.match(commit):
         raise ModelsError(f"Hugging Face gave no commit for {repo} at {revision}")
-    if licence not in [x.lower() for x in cfg["licences"]]:
+    if not licence_ok(licence, cfg):
         raise ModelsError(f"{repo}'s licence is {licence or 'not stated'}, which a book can't ship; "
                           f"allowed: {', '.join(cfg['licences'])}")
     siblings = {s["rfilename"]: s for s in info.get("siblings", [])}

@@ -123,6 +123,30 @@ def test_a_licence_outside_the_list_stops_the_pin(hub):
         models.pin(REPO, base=base)
 
 
+def test_a_card_with_several_licences_pins_only_when_each_is_allowed(hub):
+    base, root = hub
+    api = root / "api" / "models" / REPO / "revision" / "main"
+    info = json.loads(api.read_text())
+    info["cardData"] = {"license": ["cdla-permissive-2.0", "apache-2.0"]}
+    api.write_text(json.dumps(info))
+    m = models.pin(REPO, base=base)
+    assert m.licence == "apache-2.0 AND cdla-permissive-2.0"
+    assert models.parse(models.to_toml([m]))[0].licence == m.licence
+    info["cardData"] = {"license": ["apache-2.0", "cc-by-nc-4.0"]}
+    api.write_text(json.dumps(info))
+    with pytest.raises(models.ModelsError, match="licence is apache-2.0 AND cc-by-nc-4.0, which a book can't ship"):
+        models.pin(REPO, base=base)
+
+
+def test_a_joined_licence_parses_only_when_every_part_is_allowed():
+    (m,) = models.parse(entry(licence="CDLA-Permissive-2.0 and Apache-2.0"))
+    assert m.licence == "apache-2.0 AND cdla-permissive-2.0"
+    with pytest.raises(models.ModelsError, match="isn't one a book can ship"):
+        models.parse(entry(licence="apache-2.0 AND llama3.2"))
+    with pytest.raises(models.ModelsError, match="isn't one a book can ship"):
+        models.parse(entry(licence=""))
+
+
 def test_the_command_writes_the_entry_and_reports_the_models(hub, tmp_path, capsys, monkeypatch):
     base, _ = hub
     monkeypatch.setattr(models, "settings", lambda: dict(tomllib_settings(), base_url=base))

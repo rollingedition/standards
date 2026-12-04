@@ -109,11 +109,19 @@ def check(book: Book, cfg: dict | None = None) -> tuple[list[str], list[str]]:
     extra = sorted(set(skill.front) - {"description"})
     if extra:
         problems.append(f"{FILE}: the front matter holds only `description`; the release writes the rest ({', '.join(extra)})")
+    room = rules["description_max"] - rules.get("description_reserved", 0)
+    later: list[str] = []
     if not skill.description:
         problems.append(f"{FILE}: W-58: write a `description`: what the book teaches and when an agent should use it")
     elif len(skill.description) > rules["description_max"]:
         problems.append(f"{FILE}: W-58: the description has {len(skill.description)} characters; the format allows "
                         f"{rules['description_max']}")
+    elif len(skill.description) > room:
+        # The release adds a line to it, that the skill also tutors when asked: with less room than that line takes,
+        # the skill's description goes out without it. A draft fixes it now; a live book is told.
+        (problems if status in rules["required_for"] else later).append(
+            f"{FILE}: W-58: the description has {len(skill.description)} characters; keep it to {room}, so the line "
+            f"the release adds, that the skill also tutors when asked, fits the format's {rules['description_max']}")
 
     prose = _lines_outside_code(skill.body, skill.offset)
     lines = [ln for ln in skill.body.split("\n") if ln.strip()]
@@ -178,7 +186,7 @@ def check(book: Book, cfg: dict | None = None) -> tuple[list[str], list[str]]:
             if rx.search(text):
                 problems.append(f"{FILE}:{n}: W-25: a typed version of {name}; write {{{{version:{name}}}}}")
     failing, notes = os_assumptions(skill.body, skill.offset, rules.get("os"))
-    return problems + failing, notes
+    return problems + failing, later + notes
 
 
 HEADING = re.compile(r"^#{1,6}\s")

@@ -12,7 +12,7 @@ import tomllib
 import unicodedata
 from pathlib import Path
 
-from . import data_path, figures, narrative, steps as step_format
+from . import data_path, figures, flow, narrative, steps as step_format
 from .bookfmt import BINDING, HEADING_ID, Book
 
 WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'’\-]*")
@@ -181,9 +181,10 @@ def check_style(book: Book, cfg: dict | None = None, skip: set[str] | frozenset[
 
 def check_warnings(book: Book, cfg: dict | None = None, skip: set[str] | frozenset[str] = frozenset()) -> list[str]:
     """What the lint asks a writer to read again, which never fails the check: a paragraph of many bound numbers,
-    quotations and links (W-61, W-62), an index with an unexplained offset (W-68). Rules in `skip` are left out."""
+    quotations and links (W-61, W-62), an index with an unexplained offset (W-68), a verb of mind given to a program,
+    a rule or a document (W-83). Rules in `skip` are left out."""
     cfg = cfg or load_config()
-    found = length_warnings(book, cfg) + narrative.warnings(book, cfg)
+    found = length_warnings(book, cfg) + narrative.warnings(book, cfg) + flow.warnings(book, cfg)
     return [p for p in found if rule_of(p) not in skip] if skip else found
 
 

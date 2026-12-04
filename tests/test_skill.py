@@ -72,6 +72,23 @@ def test_versions_are_bound_and_limits_hold(tmp_path):
     assert any("the release writes the title" in p for p in problems)
 
 
+def test_the_description_leaves_room_for_the_line_the_release_adds(tmp_path):
+    """The release adds one line to the description, that the skill also tutors when asked, within the format's 1,024
+    characters: a draft whose description leaves less room fails, and a live book is told, never failed."""
+    rules = skill.settings()
+    room = rules["description_max"] - rules["description_reserved"]
+    assert 0 < rules["description_reserved"] < rules["description_max"]
+    fits = GOOD.replace("Use when loading and summarizing the tiny data set, as Tiny Book teaches it.", "x" * room)
+    assert skill.check(book(tmp_path / "fits", fits)) == ([], [])
+    over = GOOD.replace("Use when loading and summarizing the tiny data set, as Tiny Book teaches it.", "x" * (room + 1))
+    problems, notes = skill.check(book(tmp_path / "live", over))
+    assert not problems and notes == [f"skill.md: W-58: the description has {room + 1} characters; keep it to {room}, so "
+                                      "the line the release adds, that the skill also tutors when asked, fits the "
+                                      "format's 1024"]
+    problems, _ = skill.check(book(tmp_path / "draft", over, manifest=MANIFEST.replace('"live"', '"draft"')))
+    assert problems == notes
+
+
 def test_the_body_for_agents_points_at_references_and_scripts_and_binds_values(tmp_path):
     b = book(tmp_path)
     found, _ = skill.read(b.root)

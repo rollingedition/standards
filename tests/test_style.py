@@ -1,7 +1,9 @@
 import json
 import tomllib
 
-from re_standards import bookfmt, data_path, standards_root, style
+import pytest
+
+from re_standards import bookfmt, data_path, digest, flow, narrative, rules, standards_root, style
 from bookkit import make_book
 
 LONG = " ".join(["word"] * 240)
@@ -398,3 +400,79 @@ def test_re_check_style_lists_what_to_read_again_and_still_passes(tmp_path, caps
     assert "Writing standards, to read again: 1 warning(s)" in err and "W-62: 2 quotations" in err
     assert cli.main(["style", "--book", str(book.root), "--skip", "W-7,W-62"]) == 0
     assert "to read again" not in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- section 11, Reading flow (W-83; Nov 29, 2026)
+
+def with_text(text: str) -> str:
+    return CHAPTER.replace(LONG + "\n\n[Example", text + "\n\n[Example")
+
+
+def test_a_verb_of_mind_given_to_a_program_is_a_note_and_never_a_failure(tmp_path):
+    """W-83: a guard can't refuse, and the reader can decide. The note lists the sentence, and the chapter whose rate
+    is past [style]'s; neither fails the check."""
+    book = book_with(tmp_path, chapter=with_text("The guard refuses good SQL. The reader decides which rows to keep."))
+    assert not [p for p in lint(book) if "W-83" in p]
+    warned = [p for p in style.check_warnings(book) if style.rule_of(p) == "W-83"]
+    assert warned == [
+        "chapters/01-first-steps.md: W-83: 1 verb(s) of mind with a subject that can't have one in 5 sentences, 200 per "
+        "1,000, past [style]'s 10; read them again, and keep minds for people" + narrative.NOTE,
+        'chapters/01-first-steps.md:11: W-83: "guard refuses" gives a verb of mind to something that can\'t have one; say '
+        'what it does, as a guard rejects, a specification requires, a chapter shows ("The guard refuses good SQL.")'
+        + narrative.NOTE]
+    assert not [p for p in style.check_warnings(book, skip={"W-83"}) if "W-83" in p]
+    cfg = style.load_config()
+    cfg["style"] = {**cfg["style"], "minded_per_1k_sentences": 1000}          # the rate is config's, not the code's
+    assert [p for p in style.check_warnings(book, cfg) if "W-83" in p] == warned[1:]
+    person = book_with(tmp_path / "b", chapter=with_text("The reader decides which rows to keep."))
+    assert not [p for p in style.check_warnings(person) if "W-83" in p]
+
+
+@pytest.mark.parametrize("sentence, found", [
+    ("The guard refuses good SQL.", [("guard", "refuses")]),
+    ("The host can decide what each server sees.", [("host", "decide")]),
+    ("The guard doesn’t refuse it.", [("guard", "refuse")]),
+    ("A check that decides the result runs last.", [("check", "decides")]),
+    ("The gate, which never refuses, logs each query.", [("gate", "refuses")]),
+    ("Those tools know one vocabulary.", [("tools", "know")]),
+    ("`merge()` knows the keys.", [("`merge()`", "knows")]),
+    ("It decides.", [("It", "decides")]),
+    ("These rows are what chapter 3 chose.", [("chapter 3", "chose")]),
+    ("The reader decides which rows to keep.", []),
+    ("Readers and the team choose a table, and nobody knows why.", []),
+    ("You'll know when it fails.", []),
+    ("The model decides which tool to call.", []),                  # a model may have one, when its choice is the point
+    ("A shopper who types it wants a curtain.", []),
+    ("To decide, run it and then ask.", []),
+    ('The old text said "the guard refuses" here.', []),           # the source's words
+    ("Read Know Your Data first.", []),                             # a title
+])
+def test_the_subject_of_a_verb_of_mind_is_the_word_before_it(sentence, found):
+    """W-83's word list: the subject is the word before the verb, past adverbs and auxiliaries, or a relative's head;
+    what can't be read without a parser is left alone."""
+    cfg = style.load_config()["style"]
+    verbs, minds = {v.lower() for v in cfg["minded_verbs"]}, {m.lower() for m in cfg["minds"]}
+    assert flow.minded(sentence, verbs, minds) == found
+
+
+def test_re_check_style_prints_w83_notes_and_exits_0_either_way(tmp_path, capsys):
+    from re_standards import cli
+    minded = book_with(tmp_path / "a", chapter=with_text("The guard refuses good SQL."))
+    assert cli.main(["style", "--book", str(minded.root), "--skip", "W-7"]) == 0
+    err = capsys.readouterr().err
+    assert "Writing standards, to read again: 2 warning(s)" in err and 'W-83: "guard refuses"' in err
+    person = book_with(tmp_path / "b", chapter=with_text("The reader decides which rows to keep."))
+    assert cli.main(["style", "--book", str(person.root), "--skip", "W-7"]) == 0
+    assert "W-83" not in capsys.readouterr().err
+
+
+def test_w83_follows_w51_is_dated_and_the_critic_checks_it():
+    text = (standards_root() / "writing" / "README.md").read_text()
+    flow_section = text.split("## 11. Reading flow")[1].split("## 12. ")[0]
+    assert flow_section.index("**W-51 ") < flow_section.index("**W-83 ") < flow_section.index("**W-52 ")
+    w83 = next(r for s in digest.parse(text) if s.number == 11 for r in s.rules if r.id == "W-83")
+    assert w83.checks == ["lint", "critic"]                         # how `re-check rules` lists it
+    assert "W-83" in rules.dated()
+    critic = (standards_root() / "prompts" / "critic.md").read_text()
+    assert "W-83" in critic and '"the rows that the merge wrote"' in critic and '"The guard rejects good SQL"' in critic
+    assert "W-83" in (standards_root() / "prompts" / "writer.md").read_text()        # and the writer writes to it

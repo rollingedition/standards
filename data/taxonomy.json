@@ -92,7 +92,8 @@
     "natural-language-processing",
     "fine-tuning",
     "llm-security",
-    "llm-observability"
+    "llm-observability",
+    "document-parsing"
    ],
    "description": "How language models work and how to build with them."
   },
@@ -127,7 +128,8 @@
     "vector-databases",
     "llm-evaluation",
     "llm-security",
-    "llm-observability"
+    "llm-observability",
+    "document-parsing"
    ],
    "description": "Grounding a model's answers in retrieved documents."
   },
@@ -165,7 +167,8 @@
     "experimentation",
     "model-monitoring",
     "llm-security",
-    "llm-observability"
+    "llm-observability",
+    "document-parsing"
    ],
    "description": "Test sets, graders, regression suites and monitoring for LLM applications."
   },
@@ -181,7 +184,8 @@
    "related": [
     "large-language-models",
     "semantic-search",
-    "deep-learning"
+    "deep-learning",
+    "document-parsing"
    ],
    "description": "Working with text: representation, classification, extraction."
   },
@@ -313,7 +317,8 @@
     "search-relevance",
     "learning-to-rank",
     "model-evaluation",
-    "experimentation"
+    "experimentation",
+    "document-parsing"
    ],
    "description": "Relevance judgments, metrics such as NDCG, and online tests for search."
   },
@@ -330,7 +335,8 @@
     "search-relevance",
     "vector-databases",
     "retrieval-augmented-generation",
-    "natural-language-processing"
+    "natural-language-processing",
+    "document-parsing"
    ],
    "description": "Search by meaning with embeddings."
   },
@@ -535,6 +541,25 @@
     "llm-security"
    ],
    "description": "Tracing LLM applications and agents with open standards, and answering from the traces where the time and money go, which step failed and what changed."
+  },
+  {
+   "id": "document-parsing",
+   "label": "Document parsing and extraction",
+   "areas": [
+    "artificial-intelligence",
+    "search-and-recommendation"
+   ],
+   "wikipedia": "Information_extraction",
+   "wikidata": "Q1662562",
+   "related": [
+    "retrieval-augmented-generation",
+    "semantic-search",
+    "natural-language-processing",
+    "large-language-models",
+    "llm-evaluation",
+    "search-evaluation"
+   ],
+   "description": "Turning PDFs, scans, photos and slides into text, tables and validated fields, measured field by field, and retrieving from them as parsed text or as page images."
   }
  ]
 }

@@ -48,12 +48,38 @@ repeated_opening_words = 10    # W-64: a sentence's first words, the same in thi
 repeated_opening_chapters = 3
 repeated_openings_allowed = ["By the end of this chapter"]   # W-2's promise: every chapter opens with it, by design
 
+[style]                        # W-83, section 11: verbs of mind, will and speech belong to a subject that can have them
+# A chapter with more such verbs per 1,000 sentences than this, given to a program, a rule or a document, is noted to
+# read again; a Proposed default, set with the rule on Nov 29, 2026. Measured with a parser on Nov 24, 2026: human
+# technical prose has 4 to 8, our released books 44
+minded_per_1k_sentences = 10
+# Each verb's present forms, and its past where that is no participle: the -ed forms also make passives and adjectives
+# ("the value expected"), which a word list can't tell apart, so they're the critic's
+minded_verbs = ["know", "knows", "knew", "want", "wants", "decide", "decides", "choose", "chooses", "chose", "expect",
+                "expects", "ask", "asks", "refuse", "refuses", "prefer", "prefers"]
+# Subjects that can have a mind: people and their pronouns, a team or an organization, the reader, and a model, whose
+# choice the critic judges. Any other subject of a verb above is noted
+minds = ["i", "me", "you", "we", "us", "he", "him", "she", "her", "they", "them", "who", "one", "someone", "somebody",
+         "anyone", "anybody", "everyone", "everybody", "nobody", "people", "person", "human", "humans", "reader",
+         "readers", "learner", "learners", "student", "students", "teacher", "teachers", "educator", "educators",
+         "author", "authors", "writer", "writers", "editor", "editors", "reviewer", "reviewers", "maintainer",
+         "maintainers", "contributor", "contributors", "developer", "developers", "engineer", "engineers", "analyst",
+         "analysts", "scientist", "scientists", "researcher", "researchers", "operator", "operators", "administrator",
+         "administrators", "admin", "admins", "owner", "owners", "user", "users", "customer", "customers", "shopper",
+         "shoppers", "buyer", "buyers", "member", "members", "employee", "employees", "staff", "colleague",
+         "colleagues", "manager", "managers", "expert", "experts", "annotator", "annotators", "rater", "raters",
+         "labeler", "labelers", "attacker", "attackers", "adversary", "adversaries", "team", "teams", "company",
+         "companies", "organization", "organizations", "business", "businesses", "store", "stores", "shop", "shops",
+         "retailer", "retailers", "model", "models", "agent", "agents", "assistant", "assistants", "llm", "llms",
+         "judge", "judges"]
+
 [recordings]                   # W-48: every recorded output folder carries a manifest with these keys
 manifest = ["script", "model", "model_version", "prompt_sha256", "created", "outputs"]
 
 [skill]                        # W-57 to W-59: skill.md, beside book.toml, the hand-written part of the book's agent skill
 required_for = ["draft"]       # book statuses that fail without one; a live book without one gets a note
 description_max = 1024         # the Agent Skills format's limit for `description`
+description_reserved = 240     # what the release adds to it: one line, that the skill also tutors when asked
 max_lines = 400                # non-blank lines of procedures; the generated stamp and setup take the rest of SKILL.md's 500
 max_words = 3000               # about 4,000 tokens, inside the format's advice of 5,000 for a whole SKILL.md
 min_procedures = 1

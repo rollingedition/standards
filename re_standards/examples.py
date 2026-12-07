@@ -310,6 +310,40 @@ COMPILE_STDLIB = ("import compileall, re, sysconfig; compileall.compile_dir(sysc
                   "workers=0, rx=re.compile('bad_coding|badsyntax|site-packages|lib2to3/tests/data'))")   # as the image's
 
 
+def read_only_cache(cache: Path) -> None:
+    """A runtime's model cache made read-only, as Release's container holds it (`/opt/re/hf`, root's): an example that
+    writes into HF_HOME fails here too, with the same PermissionError. On Dec 7, 2026 two examples made a folder there,
+    which a pre-flight on a writable cache passed and Release's container refused, so no edition was cut. What isn't
+    the models (`hub/`, as fetch_models.py writes it) is removed first, so a cache an earlier run wrote into is caught
+    again. Root can still write; the release's machine runs examples as the writer's user. A cache another user owns
+    is left as it is: its modes are theirs to set."""
+    if not cache.is_dir() or cache.stat().st_uid != os.geteuid():
+        return
+    cache.chmod(cache.stat().st_mode | 0o700)
+    for entry in cache.iterdir():
+        if entry.name != "hub":
+            remove_tree(entry)
+    for path in [cache, *cache.rglob("*")]:
+        if not path.is_symlink():
+            path.chmod(path.stat().st_mode & ~0o222)
+
+
+def remove_tree(path: Path) -> None:
+    """A file or folder removed, its read-only folders (a model cache, read_only_cache) made writable first."""
+    if path.is_symlink() or path.is_file():
+        path.unlink(missing_ok=True)
+        return
+    if not path.is_dir():
+        return
+    for folder in [path, *path.rglob("*")]:
+        if folder.is_dir() and not folder.is_symlink():
+            try:
+                folder.chmod(folder.stat().st_mode | 0o700)
+            except OSError:
+                pass                                  # not ours: rmtree leaves what it can't remove, as it always did
+    shutil.rmtree(path, ignore_errors=True)
+
+
 class VenvBackend(Backend):
     name = "venv"
 
@@ -333,13 +367,15 @@ class VenvBackend(Backend):
 
     def cleanup(self) -> None:
         if self.fresh:
-            shutil.rmtree(self.fresh, ignore_errors=True)
+            remove_tree(self.fresh)
 
     def prepare(self, runtime: Runtime) -> None:
         target = self.env_dir(runtime)
         if self.ready(runtime):
+            if runtime.models:
+                read_only_cache(self.models_dir(runtime))
             return
-        shutil.rmtree(target, ignore_errors=True)     # a half-built runtime, or one built another way, is built again
+        remove_tree(target)                           # a half-built runtime, or one built another way, is built again
         target.parent.mkdir(parents=True, exist_ok=True)
         uv, python = _uv(), str(target / "bin" / "python")
         steps = [uv + ["venv", "--quiet", "--python", runtime.python, "--python-preference", "only-managed", str(target)]]
@@ -366,6 +402,7 @@ class VenvBackend(Backend):
                 model_files.fetch(runtime.model_list(), self.models_dir(runtime))
             except (OSError, ValueError) as e:
                 raise ExamplesError(f"could not fetch the pinned model files: {e}") from None
+            read_only_cache(self.models_dir(runtime))
         # written last: the runtime is complete, and built this way
         (target / ".ready").write_text(json.dumps(dict(self.describe(runtime), build=VENV_BUILD)))
 

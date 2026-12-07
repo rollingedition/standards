@@ -2,6 +2,7 @@
 stands in for Hugging Face, and a stand-in for subprocess.run records the container engine's commands."""
 import hashlib
 import json
+import os
 import subprocess
 import threading
 from functools import partial
@@ -227,6 +228,36 @@ def test_the_venv_fetches_the_models_beside_itself_and_its_examples_read_them_of
     assert env["HF_HOME"] == str(backend.env_dir(rt) / "hf") and env["HF_HUB_OFFLINE"] == "1"
     _, plain_env = backend.command(examples.Runtime("3.12.15", ""), tmp_path, "load.py")
     assert "HF_HOME" not in plain_env
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes through any mode")
+def test_the_venvs_model_cache_is_read_only_as_in_releases_container(tmp_path, monkeypatch):
+    """Dec 7, 2026: two examples made a folder in HF_HOME, which a pre-flight on a writable cache passed and Release's
+    container, whose cache is read-only, refused."""
+    rt = examples.read_runtime(book_root(tmp_path, entry()))
+    monkeypatch.setenv("RE_EXAMPLES_ENV_DIR", str(tmp_path / "envs"))
+    monkeypatch.setattr(examples.subprocess, "run", fake_uv)
+
+    def fetch(ms, cache):
+        (Path(cache) / "hub" / "models--o--m").mkdir(parents=True, exist_ok=True)
+        (Path(cache) / "hub" / "models--o--m" / "weights").write_text("w")
+        return 0
+    monkeypatch.setattr(examples.model_files, "fetch", fetch)
+    backend = examples.VenvBackend(block_network=False, fresh=True)
+    backend.prepare(rt)
+    cache = backend.models_dir(rt)
+    assert (cache / "hub" / "models--o--m" / "weights").read_text() == "w"          # read as before
+    with pytest.raises(PermissionError):
+        (cache / "docling-artifacts").mkdir()
+    with pytest.raises(PermissionError):
+        (cache / "hub" / "models--o--m" / "weights").write_text("changed")
+    cache.chmod(0o755)                               # a cache an earlier run wrote into, before this rule
+    (cache / "docling-artifacts").mkdir()
+    backend.prepare(rt)                              # ready: kept, its strays removed, read-only again
+    assert sorted(p.name for p in cache.iterdir()) == ["hub"] and not os.access(cache, os.W_OK)
+    folder = backend.fresh
+    backend.cleanup()
+    assert not folder.exists()                       # its read-only folders don't stop the cleanup
 
 
 def test_the_container_puts_the_models_own_image_on_the_pins_image(tmp_path, monkeypatch):

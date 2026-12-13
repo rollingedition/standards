@@ -201,7 +201,8 @@
    "related": [
     "natural-language-processing",
     "model-evaluation",
-    "fine-tuning"
+    "fine-tuning",
+    "supervised-learning"
    ],
    "description": "Neural networks and how to train them."
   },
@@ -232,9 +233,29 @@
    "wikidata": "Q22245680",
    "related": [
     "model-evaluation",
-    "data-pipelines"
+    "data-pipelines",
+    "supervised-learning"
    ],
    "description": "Turning raw data into inputs a model can learn from."
+  },
+  {
+   "id": "supervised-learning",
+   "label": "Supervised learning",
+   "areas": [
+    "machine-learning",
+    "data-science"
+   ],
+   "wikipedia": "Supervised_learning",
+   "wikidata": "Q334384",
+   "related": [
+    "feature-engineering",
+    "model-evaluation",
+    "deep-learning",
+    "time-series-forecasting",
+    "learning-to-rank",
+    "model-monitoring"
+   ],
+   "description": "Predicting a known outcome from labelled examples, mostly rows in a table: baselines, linear and tree models, gradient boosting, validation without leakage, and probabilities a decision can use."
   },
   {
    "id": "model-evaluation",
@@ -252,7 +273,8 @@
     "deep-learning",
     "feature-engineering",
     "model-monitoring",
-    "fine-tuning"
+    "fine-tuning",
+    "supervised-learning"
    ],
    "description": "Measuring whether a model is good enough, offline and online."
   },
@@ -268,7 +290,8 @@
     "model-evaluation",
     "data-quality",
     "llm-evaluation",
-    "llm-observability"
+    "llm-observability",
+    "supervised-learning"
    ],
    "description": "Watching models in production for drift, errors and regressions."
   },
@@ -284,7 +307,8 @@
    "related": [
     "search-relevance",
     "recommender-systems",
-    "search-evaluation"
+    "search-evaluation",
+    "supervised-learning"
    ],
    "description": "Training models that order results."
   },
@@ -500,7 +524,9 @@
    ],
    "wikipedia": "Time_series",
    "wikidata": "Q186588",
-   "related": [],
+   "related": [
+    "supervised-learning"
+   ],
    "description": "Predicting values that change over time."
   },
   {

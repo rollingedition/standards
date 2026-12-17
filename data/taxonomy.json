@@ -111,7 +111,7 @@
     "ai-agents",
     "llm-security"
    ],
-   "description": "Designing and testing the instructions a model receives."
+   "description": "Designing and testing everything a model receives in its context: instructions, examples, retrieved material, tool definitions, history and memory, within a token budget."
   },
   {
    "id": "retrieval-augmented-generation",
@@ -253,7 +253,8 @@
     "deep-learning",
     "time-series-forecasting",
     "learning-to-rank",
-    "model-monitoring"
+    "model-monitoring",
+    "causal-inference"
    ],
    "description": "Predicting a known outcome from labelled examples, mostly rows in a table: baselines, linear and tree models, gradient boosting, validation without leakage, and probabilities a decision can use."
   },
@@ -500,7 +501,8 @@
    "wikipedia": "Causal_inference",
    "wikidata": "Q5054566",
    "related": [
-    "experimentation"
+    "experimentation",
+    "supervised-learning"
    ],
    "description": "Estimating effects when you can't run an experiment, and when you can."
   },

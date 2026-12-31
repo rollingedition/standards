@@ -741,7 +741,8 @@ def run_one(book: Book, eid: str, runtime: Runtime, backend: Backend, timeout: f
     example = book.examples[eid]
     seed = int(run_settings()["seed"]) if seed is None else seed
     with tempfile.TemporaryDirectory(prefix="re-example-") as tmp:
-        work = Path(tmp) / "examples"
+        # "work", as the container mounts it at /work: a path out of the folder and back into examples/ fails here too
+        work = Path(tmp) / "work"
         shutil.copytree(book.root / "examples", work, ignore=shutil.ignore_patterns("*.out", "__pycache__", ".python-version", "requirements.txt"))
         drawn = work / drawn_folder()
         shutil.rmtree(drawn, ignore_errors=True)        # the committed figures stay out, so what's here after is drawn

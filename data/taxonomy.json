@@ -547,7 +547,8 @@
     "retrieval-augmented-generation",
     "large-language-models",
     "data-governance",
-    "llm-observability"
+    "llm-observability",
+    "dependency-management"
    ],
    "description": "Attacking and defending applications and agents built on language models: prompt injection, data exfiltration, tool misuse, and defences you can measure."
   },
@@ -588,6 +589,20 @@
     "search-evaluation"
    ],
    "description": "Turning PDFs, scans, photos and slides into text, tables and validated fields, measured field by field, and retrieving from them as parsed text or as page images."
+  },
+  {
+   "id": "dependency-management",
+   "label": "Dependency management",
+   "areas": [
+    "software-engineering",
+    "security"
+   ],
+   "wikipedia": null,
+   "wikidata": null,
+   "related": [
+    "llm-security"
+   ],
+   "description": "Keeping a project's libraries current: pins and locks, what a new version changes, tests that catch it, security updates, and rolling back."
   }
  ]
 }

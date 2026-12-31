@@ -343,7 +343,8 @@
     "learning-to-rank",
     "model-evaluation",
     "experimentation",
-    "document-parsing"
+    "document-parsing",
+    "vector-databases"
    ],
    "description": "Relevance judgments, metrics such as NDCG, and online tests for search."
   },
@@ -376,7 +377,8 @@
    "wikidata": "Q118396004",
    "related": [
     "semantic-search",
-    "retrieval-augmented-generation"
+    "retrieval-augmented-generation",
+    "search-evaluation"
    ],
    "description": "Storing and querying embeddings at scale."
   },

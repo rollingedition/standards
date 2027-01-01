@@ -492,6 +492,21 @@ def models_image_key(python: str) -> str:
 EPOCH = "0"
 
 
+def named_user(workdir: Path) -> list[str]:
+    """The container's list of users, written beside the harness and mounted over the image's: root, nobody and the
+    caller's ID as `reader`, the image's own user's name. A program that looks up the user it runs as needs a name:
+    PostgreSQL's initdb stops without one (Vector Search's first edition, Jan 1, 2027: GitHub's runner is user 1001,
+    and the image lists 1000). The machine's own list never goes in: it names whoever owns the machine."""
+    uid, gid = os.getuid(), os.getgid()
+    lines = ["root:x:0:0:root:/root:/usr/sbin/nologin", "nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin"]
+    if uid not in (0, 65534):
+        lines.append(f"reader:x:{uid}:{gid}:reader:/work:/usr/sbin/nologin")
+    users = Path(workdir) / ".re_passwd"
+    users.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    users.chmod(0o644)
+    return ["-v", f"{users}:/etc/passwd:ro"]
+
+
 class ContainerBackend(Backend):
     """CI and Cloud Run: an image per runtime, built from runtime/Dockerfile and run without a network.
 
@@ -504,7 +519,8 @@ class ContainerBackend(Backend):
     book repository's own checks, the image is built on the runner every time and nothing is pushed.
 
     Inside the container an example sees what the venv backend gives it: the same clean environment, HOME in its
-    scratch folder, and the caller's user and group, so it can write its report into the mounted folder.
+    scratch folder, and the caller's user and group, so it can write its report into the mounted folder. That user has
+    a name there too (named_user): the image knows only its own.
     """
     name = "container"
 
@@ -601,7 +617,7 @@ class ContainerBackend(Backend):
         inside = {k: v for k, v in _clean_env({"HOME": "/work", "RE_EXAMPLE_REPORT": "/work/.re_report.json", **extra},
                                               seed).items()
                   if k != "PATH"}               # the image's own PATH finds its Python
-        user = ["--user", f"{os.getuid()}:{os.getgid()}"] if hasattr(os, "getuid") else []
+        user = ["--user", f"{os.getuid()}:{os.getgid()}", *named_user(workdir)] if hasattr(os, "getuid") else []
         return [self.engine, "run", "--rm", "--network", "none", *user, "-v", f"{workdir}:/work", "-w", "/work",
                 *[x for k, v in sorted(inside.items()) for x in ("-e", f"{k}={v}")], self.image(runtime),
                 "python", *RUN_FLAGS, ".re_harness.py", example], _clean_env({})

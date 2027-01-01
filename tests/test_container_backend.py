@@ -1,6 +1,7 @@
 """The container backend's commands, with an optional registry as a cache. No container engine runs here: the
 commands are recorded by a stand-in for subprocess.run."""
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -86,6 +87,20 @@ def test_runs_the_registry_image_offline_with_the_clean_environment(tmp_path):
     assert env["PYTHONHASHSEED"] == "0" and env["TZ"] == "UTC" and env["HOME"] == "/work"
     assert env["RE_EXAMPLE_REPORT"] == "/work/.re_report.json" and "PATH" not in env
     assert "--user" in cmd
+
+
+@pytest.mark.parametrize("uid", [1001, 1000, 0])
+def test_the_user_an_example_runs_as_has_a_name_in_the_container(tmp_path, monkeypatch, uid):
+    """Vector Search's first edition, Jan 1, 2027: PostgreSQL's initdb looks its user's name up, and GitHub's runner is
+    user 1001, which the image doesn't list."""
+    monkeypatch.setattr(examples.os, "getuid", lambda: uid)
+    monkeypatch.setattr(examples.os, "getgid", lambda: uid)
+    cmd, _ = examples.ContainerBackend(registry=REGISTRY).command(RT, tmp_path, "load-orders.py")
+    assert cmd[cmd.index("--user") + 1] == f"{uid}:{uid}"
+    (mounted,) = [x for x in cmd if x.endswith(":/etc/passwd:ro")]
+    assert cmd.index(mounted) < cmd.index(examples.ContainerBackend(registry=REGISTRY).image(RT))
+    users = {int(x.split(":")[2]): x.split(":")[0] for x in Path(mounted.split(":")[0]).read_text().splitlines()}
+    assert users == {0: "root", 65534: "nobody", **({uid: "reader"} if uid else {})}     # never the machine's own list
 
 
 def test_the_description_names_the_image_without_its_registry():

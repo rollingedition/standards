@@ -55,8 +55,8 @@
    "label": "Software engineering",
    "wikipedia": "Software_engineering",
    "wikidata": "Q80993",
-   "status": "planned",
-   "description": "Reserved for later books."
+   "status": "active",
+   "description": "Building and maintaining software: testing it, reviewing changes to it and keeping it current."
   },
   {
    "id": "cloud-computing",
@@ -145,7 +145,8 @@
     "prompt-engineering",
     "llm-evaluation",
     "llm-security",
-    "llm-observability"
+    "llm-observability",
+    "software-testing"
    ],
    "description": "Systems where a model plans and uses tools to reach a goal."
   },
@@ -168,7 +169,8 @@
     "model-monitoring",
     "llm-security",
     "llm-observability",
-    "document-parsing"
+    "document-parsing",
+    "software-testing"
    ],
    "description": "Test sets, graders, regression suites and monitoring for LLM applications."
   },
@@ -602,9 +604,25 @@
    "wikipedia": null,
    "wikidata": null,
    "related": [
-    "llm-security"
+    "llm-security",
+    "software-testing"
    ],
    "description": "Keeping a project's libraries current: pins and locks, what a new version changes, tests that catch it, security updates, and rolling back."
+  },
+  {
+   "id": "software-testing",
+   "label": "Software testing",
+   "areas": [
+    "software-engineering"
+   ],
+   "wikipedia": "Software_testing",
+   "wikidata": "Q188522",
+   "related": [
+    "dependency-management",
+    "ai-agents",
+    "llm-evaluation"
+   ],
+   "description": "Finding out whether code does what it should: tests, properties, mutation testing, comparisons with trusted code, and checks before a merge."
   }
  ]
 }
